@@ -19,8 +19,8 @@ class DatabaseSeeder extends Seeder
     {
         $user = new User([
             'name' => 'Michael Barclay',
-            'username' => 'mbarclay36',
-            'password' => Hash::make('1234'),
+            'username' => 'test',
+            'password' => Hash::make('test'),
         ]);
         $user->save();
         $role = Role::findByName(Roles::ADMIN_ROLE);

@@ -113,6 +113,15 @@ Code under `app/` is organized by domain. Each domain typically has models, a co
 - Production runs behind nginx-proxy-manager and `TrustProxies` trusts no proxies, so Laravel sees the internal scheme and host. Generate signed URLs with `absolute: false` and validate them with `signed:relative`; an absolute signed URL points the browser at the wrong origin or fails validation
 - Role/permission management via Spatie Laravel Permission
 
+### Upload size limits
+
+An upload over a server limit never reaches the `max:` rule, so the error doesn't look like a size limit. A file over `upload_max_filesize` arrives as a failed `UploadedFile` and gets a 422 "The file failed to upload."; a body over `post_max_size` gets a 413 from the global `ValidatePostSize` middleware. Raise an upload limit in four places that agree:
+
+- the `max:` rule in `DirectoryItemController::$uploadRules`
+- the `PHP_*` / `php.*` and `SERVICE_NGINX_CLIENT_MAX_BODY_SIZE` variables in `docker/Dockerfile`
+- the ini file written in `docker/Dockerfile.dev`
+- the API proxy host's Advanced config in nginx-proxy-manager, which lives outside this repo
+
 ### Query Filtering
 
 Complex list endpoints use `EloquentFilter` — filter classes live in `app/ModelFilters/` and are bound to their models. When adding filterable fields, update the corresponding filter class.

@@ -42,6 +42,11 @@ class DirectoryItemController extends Controller
         'path' => 'required|string',
     ];
 
+    protected static array $uploadRules = [
+        'file' => 'required|file|max:1048576',
+        'workingDirectory' => 'nullable|string',
+    ];
+
     /**
      * Display a listing of the resource.
      */
@@ -154,6 +159,57 @@ class DirectoryItemController extends Controller
         abort_unless($this->fileExists($validated['path']), 404);
 
         return $this->disk()->download($validated['path']);
+    }
+
+    public function upload(Request $request): JsonResponse
+    {
+        $validated = $request->validate(static::$uploadRules);
+        $file = $request->file('file');
+        $dir = $validated['workingDirectory'] ?? '';
+        abort_if($dir !== '' && ! $this->directoryExists($dir), 404);
+
+        $name = basename($file->getClientOriginalName());
+        if (in_array($name, ['', '.', '..'], true)) {
+            throw ValidationException::withMessages(['file' => 'Invalid file name.']);
+        }
+
+        $savedName = $this->availableName($dir, $name);
+        $this->disk()->putFileAs($dir, $file, $savedName);
+
+        return new JsonResponse(['id' => $savedName, 'type' => 'file'], 201);
+    }
+
+    private function availableName(string $dir, string $name): string
+    {
+        $prefix = $dir !== '' ? $dir.'/' : '';
+        if (! $this->disk()->exists($prefix.$name)) {
+            return $name;
+        }
+
+        $dot = strrpos($name, '.');
+        if ($dot === false || $dot === 0) {
+            $stem = $name;
+            $ext = '';
+        } else {
+            $stem = substr($name, 0, $dot);
+            $ext = substr($name, $dot);
+        }
+
+        for ($i = 1; ; $i++) {
+            $candidate = "$stem ($i)$ext";
+            if (! $this->disk()->exists($prefix.$candidate)) {
+                return $candidate;
+            }
+        }
+    }
+
+    private function directoryExists(string $path): bool
+    {
+        try {
+            return $this->disk()->directoryExists($path);
+        } catch (PathTraversalDetected) {
+            return false;
+        }
     }
 
     private function fileExists(string $path): bool

@@ -5,6 +5,10 @@ ARG env=dev
 ENV WEB_DOCUMENT_ROOT /var/www/html/public
 ENV WEB_DOCUMENT_INDEX index.php
 ENV ACCEPT_EULA y
+ENV PHP_UPLOAD_MAX_FILESIZE=1100M
+ENV PHP_POST_MAX_SIZE=1100M
+ENV php.max_input_time=600
+ENV SERVICE_NGINX_CLIENT_MAX_BODY_SIZE=1100m
 RUN echo "gzip_types text/plain application/xm application/json application/javascript;" >> /opt/docker/etc/nginx/conf.d/gzip.conf
 COPY /docker/start.sh /usr/local/bin/start
 RUN chmod u+x /usr/local/bin/start

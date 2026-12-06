@@ -35,6 +35,11 @@ return [
             'root' => storage_path('app'),
         ],
 
+        'media' => [
+            'driver' => 'local',
+            'root' => env('MEDIA_ROOT', '/mnt/media'),
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

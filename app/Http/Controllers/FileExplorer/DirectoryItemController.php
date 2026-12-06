@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\FileExplorer;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -40,10 +41,7 @@ class DirectoryItemController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$indexRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         $directories = $disk->directories($validated['path'] ?? '');
         $files = $disk->files($validated['path'] ?? '');
         sort($directories, SORT_NATURAL);
@@ -77,10 +75,7 @@ class DirectoryItemController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$storeRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         $disk->makeDirectory($validated['workingDirectory'].'/'.$validated['newName']);
 
         return new JsonResponse([
@@ -97,10 +92,7 @@ class DirectoryItemController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$updateRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         if ($validated['mode'] == 'mv') {
             $disk->move($validated['workingDirectory'].'/'.$validated['id'], $validated['newPath']);
         } elseif ($validated['mode'] == 'cp') {
@@ -122,10 +114,7 @@ class DirectoryItemController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$destroyRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         if ($validated['type'] === 'dir') {
             $disk->deleteDirectory($validated['workingDirectory'].'/'.$validated['id']);
         } else {
@@ -135,5 +124,10 @@ class DirectoryItemController extends Controller
         return new JsonResponse([
             'success' => true,
         ]);
+    }
+
+    private function disk(): Filesystem
+    {
+        return Storage::disk('media');
     }
 }

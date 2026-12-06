@@ -22,6 +22,7 @@ use Mbarclay36\LaravelCrud\ApiModel;
  * @property string|null name
  * @property BoardGamePlayStatusEnum status
  * @property array|null state
+ * @property float|null state_version
  * @property User user
  */
 class BoardGamePlay extends ApiModel
@@ -29,7 +30,7 @@ class BoardGamePlay extends ApiModel
     use HasFactory;
 
     protected static array $apiModelAttributes = [
-        'id', 'user_id', 'game_type', 'name', 'status', 'state', 'created_at', 'updated_at',
+        'id', 'user_id', 'game_type', 'name', 'status', 'state', 'state_version', 'created_at', 'updated_at',
     ];
 
     protected $casts = [
@@ -37,6 +38,13 @@ class BoardGamePlay extends ApiModel
         'status' => BoardGamePlayStatusEnum::class,
         'state' => 'array',
     ];
+
+    public function getStateVersionAttribute(mixed $value): ?float
+    {
+        $version = $value ?? ($this->state['version'] ?? null);
+
+        return $version === null ? null : (float) $version;
+    }
 
     public function user(): BelongsTo
     {

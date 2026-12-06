@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\FileExplorer;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use League\Flysystem\PathTraversalDetected;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\ValidationException;
 
 class DirectoryItemController extends Controller
@@ -34,16 +38,17 @@ class DirectoryItemController extends Controller
         'workingDirectory' => 'required|string',
     ];
 
+    protected static array $downloadRules = [
+        'path' => 'required|string',
+    ];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$indexRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         $directories = $disk->directories($validated['path'] ?? '');
         $files = $disk->files($validated['path'] ?? '');
         sort($directories, SORT_NATURAL);
@@ -77,10 +82,7 @@ class DirectoryItemController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$storeRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         $disk->makeDirectory($validated['workingDirectory'].'/'.$validated['newName']);
 
         return new JsonResponse([
@@ -97,10 +99,7 @@ class DirectoryItemController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$updateRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         if ($validated['mode'] == 'mv') {
             $disk->move($validated['workingDirectory'].'/'.$validated['id'], $validated['newPath']);
         } elseif ($validated['mode'] == 'cp') {
@@ -122,10 +121,7 @@ class DirectoryItemController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $validated = $request->validate(static::$destroyRules);
-        $disk = Storage::build([
-            'driver' => 'local',
-            'root' => '/mnt/media',
-        ]);
+        $disk = $this->disk();
         if ($validated['type'] === 'dir') {
             $disk->deleteDirectory($validated['workingDirectory'].'/'.$validated['id']);
         } else {
@@ -135,5 +131,42 @@ class DirectoryItemController extends Controller
         return new JsonResponse([
             'success' => true,
         ]);
+    }
+
+    public function downloadUrl(Request $request): JsonResponse
+    {
+        $validated = $request->validate(static::$downloadRules);
+        abort_unless($this->fileExists($validated['path']), 404);
+
+        return new JsonResponse([
+            'url' => URL::temporarySignedRoute(
+                'file-explorer.download',
+                now()->addMinutes(5),
+                ['path' => $validated['path']],
+                absolute: false,
+            ),
+        ]);
+    }
+
+    public function download(Request $request): StreamedResponse
+    {
+        $validated = $request->validate(static::$downloadRules);
+        abort_unless($this->fileExists($validated['path']), 404);
+
+        return $this->disk()->download($validated['path']);
+    }
+
+    private function fileExists(string $path): bool
+    {
+        try {
+            return $this->disk()->fileExists($path);
+        } catch (PathTraversalDetected) {
+            return false;
+        }
+    }
+
+    private function disk(): Filesystem
+    {
+        return Storage::disk('media');
     }
 }

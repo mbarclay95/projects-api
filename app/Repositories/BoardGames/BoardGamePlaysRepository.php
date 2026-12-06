@@ -16,7 +16,7 @@ class BoardGamePlaysRepository extends DefaultRepository
         return BoardGamePlay::query()
             ->where('user_id', '=', $user->id)
             ->orderBy('updated_at', 'desc')
-            ->get(['id', 'user_id', 'game_type', 'name', 'status', 'created_at', 'updated_at']);
+            ->get(['id', 'user_id', 'game_type', 'name', 'status', 'state->version as state_version', 'created_at', 'updated_at']);
     }
 
     public function getEntity(int $id, Authenticatable $user, bool $viewOnlyForUser): Model|array

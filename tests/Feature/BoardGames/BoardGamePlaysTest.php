@@ -39,6 +39,28 @@ class BoardGamePlaysTest extends TestCase
         self::assertArrayNotHasKey('state', $response[0]);
     }
 
+    public function test_the_index_returns_each_plays_state_version(): void
+    {
+        $versioned = BoardGamePlay::factory()->create(['user_id' => $this->user->id, 'state' => ['version' => 2]]);
+        $unversioned = BoardGamePlay::factory()->create(['user_id' => $this->user->id, 'state' => ['turn' => 3]]);
+        $empty = BoardGamePlay::factory()->create(['user_id' => $this->user->id, 'state' => null]);
+
+        $response = collect($this->jsonAs($this->user, 'GET', 'api/board-game-plays')->assertSuccessful()->json())->keyBy('id');
+
+        self::assertEquals(2, $response[$versioned->id]['stateVersion']);
+        self::assertNull($response[$unversioned->id]['stateVersion']);
+        self::assertNull($response[$empty->id]['stateVersion']);
+    }
+
+    public function test_show_returns_the_state_version(): void
+    {
+        $play = BoardGamePlay::factory()->create(['user_id' => $this->user->id, 'state' => ['version' => 2]]);
+
+        $this->jsonAs($this->user, 'GET', "api/board-game-plays/{$play->id}")
+            ->assertSuccessful()
+            ->assertJsonPath('stateVersion', 2);
+    }
+
     public function test_show_returns_the_callers_play_with_state(): void
     {
         $play = BoardGamePlay::factory()->create(['user_id' => $this->user->id, 'state' => ['turn' => 3]]);

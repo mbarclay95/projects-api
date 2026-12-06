@@ -7,6 +7,9 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use League\Flysystem\PathTraversalDetected;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\ValidationException;
 
 class DirectoryItemController extends Controller
@@ -33,6 +36,10 @@ class DirectoryItemController extends Controller
         'id' => 'required|string',
         'type' => 'required|string',
         'workingDirectory' => 'required|string',
+    ];
+
+    protected static array $downloadRules = [
+        'path' => 'required|string',
     ];
 
     /**
@@ -124,6 +131,38 @@ class DirectoryItemController extends Controller
         return new JsonResponse([
             'success' => true,
         ]);
+    }
+
+    public function downloadUrl(Request $request): JsonResponse
+    {
+        $validated = $request->validate(static::$downloadRules);
+        abort_unless($this->fileExists($validated['path']), 404);
+
+        return new JsonResponse([
+            'url' => URL::temporarySignedRoute(
+                'file-explorer.download',
+                now()->addMinutes(5),
+                ['path' => $validated['path']],
+                absolute: false,
+            ),
+        ]);
+    }
+
+    public function download(Request $request): StreamedResponse
+    {
+        $validated = $request->validate(static::$downloadRules);
+        abort_unless($this->fileExists($validated['path']), 404);
+
+        return $this->disk()->download($validated['path']);
+    }
+
+    private function fileExists(string $path): bool
+    {
+        try {
+            return $this->disk()->fileExists($path);
+        } catch (PathTraversalDetected) {
+            return false;
+        }
     }
 
     private function disk(): Filesystem

@@ -109,7 +109,8 @@ Code under `app/` is organized by domain. Each domain typically has models, a co
 ### Authentication & Authorization
 
 - JWT bearer tokens (guard: `api`, driver: `jwt` via `php-open-source-saver/jwt-auth`)
-- All routes protected by `auth` middleware except `/health-check`, `/login`, and specific public gaming/webhook endpoints
+- All routes protected by `auth` middleware except `/health-check`, `/login`, specific public gaming/webhook endpoints, and signed routes
+- Production runs behind nginx-proxy-manager and `TrustProxies` trusts no proxies, so Laravel sees the internal scheme and host. Generate signed URLs with `absolute: false` and validate them with `signed:relative`; an absolute signed URL points the browser at the wrong origin or fails validation
 - Role/permission management via Spatie Laravel Permission
 
 ### Query Filtering

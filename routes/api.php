@@ -185,7 +185,11 @@ Route::middleware('auth')->prefix('file-explorer')->group(function () {
     Route::apiResource('directory-items', DirectoryItemController::class)->only('index', 'store');
     Route::patch('directory-items', [DirectoryItemController::class, 'update']);
     Route::patch('directory-items/delete', [DirectoryItemController::class, 'destroy']);
+    Route::get('download-url', [DirectoryItemController::class, 'downloadUrl']);
 });
+Route::get('file-explorer/download', [DirectoryItemController::class, 'download'])
+    ->middleware('signed:relative')
+    ->name('file-explorer.download');
 
 // LOGGING FOR PROXMOX
 Route::controller(LoggingController::class)->group(function () {

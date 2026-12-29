@@ -117,6 +117,8 @@ class BackupStepsTest extends TestCase
 
     public function test_minio_s3_backup_step_type()
     {
+        Storage::fake('minio-s3');
+
         /** @var User $user */
         $user = User::factory()->create();
 

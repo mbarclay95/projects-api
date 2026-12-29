@@ -1,0 +1,38 @@
+name: PR checks
+on:
+  pull_request:
+    branches:
+      - main
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    # A throwaway database. The shared testing server also hosts production, so
+    # unreviewed code gets neither its address nor its password.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_DB: project_app_testing
+          POSTGRES_USER: dev
+          POSTGRES_PASSWORD: dev
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pgsql
+      - name: Install Postgres client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Composer install
+        run: composer install -n --prefer-dist
+      - name: Prepare env
+        run: |
+          cp .env.testing.example .env.testing
+          php artisan key:generate --env=testing
+          php artisan jwt:secret --env=testing --force
+      - name: Run tests
+        run: php artisan test

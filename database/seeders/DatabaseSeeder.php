@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\Roles;
 use App\Models\Users\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -25,7 +24,6 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('test'),
         ]);
         $user->save();
-        $role = Role::findByName(Roles::ADMIN_ROLE);
-        $user->syncRoles([$role]);
+        $user->syncRoles(Role::all());
     }
 }

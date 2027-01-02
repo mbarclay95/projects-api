@@ -102,7 +102,7 @@ Code under `app/` is organized by domain. Each domain typically has models, a co
 | Backups | `Backup`, `BackupStep`, `ScheduledBackup`, `Target` + `RunBackupService` |
 | Gaming | `GamingSession`, `GamingDevice` + MQTT via `MqttService`, WebSocket via `GamingBroadcastService` |
 | Dashboard | `Folder`, `Site`, `Image` — S3 image storage |
-| Goals | `Goal`, `GoalDay` — `GoalStatsController` + `GoalStatsRepository` serve read-only `GET /goal-stats`, gated by `Goal`'s view-any permissions. Periods are Monday–Sunday weeks or calendar months in `America/Los_Angeles`; the current one is undecided until an `atLeast` target is reached or an `atMost` limit is passed, and a finished one with no `goal_days` rows is missed |
+| Goals | `Goal`, `GoalDay` — a goal's `type` is `number` or `boolean` (done or not, once per day); for boolean goals a day with an amount above 0 counts as 1 in `currentAmount` and stats, while `goal_days.amount` keeps the stored number. `GoalStatsController` + `GoalStatsRepository` serve read-only `GET /goal-stats`, gated by `Goal`'s view-any permissions. Periods are Monday–Sunday weeks or calendar months in `America/Los_Angeles`; the current one is undecided until an `atLeast` target is reached or an `atMost` limit is passed, and a finished one with no `goal_days` rows is missed |
 | Events | `Event`, `EventParticipant` |
 | Logging | `LogEvent`, `LogItem` |
 

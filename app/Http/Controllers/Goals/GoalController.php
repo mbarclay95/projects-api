@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Goals;
 
+use App\Enums\GoalType;
 use App\Models\Goals\Goal;
+use Illuminate\Validation\Rule;
 use Mbarclay36\LaravelCrud\CrudController;
 
 class GoalController extends CrudController
@@ -13,22 +15,23 @@ class GoalController extends CrudController
         'weekOffset' => 'int|nullable',
     ];
 
-    protected static array $storeRules = [
-        'title' => 'string|required',
-        'verb' => 'string|required',
-        'lengthOfTime' => 'string|required',
-        'equality' => 'string|required',
-        'expectedAmount' => 'int|required',
-        'unit' => 'string|required',
-    ];
+    protected static array $storeRules = [];
 
-    protected static array $updateRules = [
-        'title' => 'string|required',
-        'verb' => 'string|required',
-        'lengthOfTime' => 'string|required',
-        'equality' => 'string|required',
-        'expectedAmount' => 'int|required',
-        'unit' => 'string|required',
-        'weekOffset' => 'int|required',
-    ];
+    protected static array $updateRules = [];
+
+    public function __construct()
+    {
+        $rules = [
+            'title' => 'string|required',
+            'verb' => 'string|required',
+            'lengthOfTime' => 'string|required',
+            'equality' => 'string|required',
+            'expectedAmount' => 'int|required',
+            'unit' => 'string|required',
+            'type' => ['sometimes', 'required', Rule::enum(GoalType::class)],
+        ];
+
+        static::$storeRules = $rules;
+        static::$updateRules = [...$rules, 'weekOffset' => 'int|required'];
+    }
 }

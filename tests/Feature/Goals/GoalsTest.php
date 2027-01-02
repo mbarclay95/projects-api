@@ -95,6 +95,68 @@ class GoalsTest extends TestCase
         self::assertNull(GoalDay::query()->find($id));
     }
 
+    public function test_a_goal_is_created_with_a_type_which_defaults_to_number(): void
+    {
+        $this->jsonAs($this->user, 'POST', 'api/goals', $this->goalData())
+            ->assertSuccessful()
+            ->assertJsonPath('type', 'number');
+
+        $id = $this->jsonAs($this->user, 'POST', 'api/goals', [...$this->goalData(), 'type' => 'boolean'])
+            ->assertSuccessful()
+            ->assertJsonPath('type', 'boolean')
+            ->json('id');
+        $this->assertDatabaseHas('goals', ['id' => $id, 'type' => 'boolean']);
+    }
+
+    public function test_an_unknown_goal_type_is_rejected(): void
+    {
+        $goal = $this->goal('week');
+
+        $this->jsonAs($this->user, 'POST', 'api/goals', [...$this->goalData(), 'type' => 'other'])
+            ->assertJsonValidationErrors('type');
+        $this->jsonAs($this->user, 'PUT', "api/goals/{$goal->id}", [...$this->goalData(), 'type' => null, 'weekOffset' => 0])
+            ->assertJsonValidationErrors('type');
+    }
+
+    public function test_updating_a_goal_without_a_type_keeps_it(): void
+    {
+        $goal = Goal::factory()->create(['user_id' => $this->user->id, 'type' => 'boolean']);
+
+        $this->jsonAs($this->user, 'PUT', "api/goals/{$goal->id}", [...$this->goalData(), 'weekOffset' => 0])
+            ->assertSuccessful()
+            ->assertJsonPath('type', 'boolean');
+    }
+
+    public function test_a_boolean_goal_counts_the_days_done(): void
+    {
+        $this->travelToLosAngeles('2026-10-14');
+        foreach (['week', 'month'] as $lengthOfTime) {
+            $goal = $this->goal($lengthOfTime);
+            $goal->update(['type' => 'boolean']);
+            $this->day($goal, '2026-10-12', 1);
+            $this->day($goal, '2026-10-13', 0);
+            $large = $this->day($goal, '2026-10-14', 30);
+            $this->day($goal, '2026-10-14', 1);
+
+            $response = $this->jsonAs($this->user, 'GET', 'api/goals?weekOffset=0')->assertSuccessful();
+
+            self::assertSame(2, array_column($response->json(), 'currentAmount', 'id')[$goal->id]);
+            $this->assertDatabaseHas('goal_days', ['id' => $large->id, 'amount' => 30]);
+        }
+    }
+
+    private function goalData(): array
+    {
+        return [
+            'title' => 'Exercise',
+            'verb' => 'exercise',
+            'equality' => 'atLeast',
+            'expectedAmount' => 5,
+            'unit' => 'day',
+            'lengthOfTime' => 'week',
+        ];
+    }
+
     private function travelToLosAngeles(string $date): void
     {
         $this->travelTo(Carbon::parse("{$date} 12:00", 'America/Los_Angeles'));

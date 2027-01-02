@@ -288,6 +288,34 @@ class GoalStatsTest extends TestCase
         $this->getJson('api/goal-stats')->assertUnauthorized();
     }
 
+    public function test_a_boolean_goal_counts_days_done(): void
+    {
+        $goal = $this->goal('week', 'atLeast', 3);
+        $goal->update(['type' => 'boolean']);
+        $this->day($goal, '2026-10-05', 30);
+        $this->day($goal, '2026-10-06', 1);
+        $this->day($goal, '2026-10-07', 2);
+        $this->day($goal, '2026-10-12', 0);
+        $this->day($goal, '2026-10-13', 2);
+        $this->day($goal, '2026-10-13', 3);
+
+        $stats = $this->stats($goal);
+        $daily = array_column($stats['dailyAmounts'], 'amount', 'date');
+
+        self::assertSame('boolean', $stats['type']);
+        self::assertSame(
+            [
+                ['startDate' => '2026-10-05', 'amount' => 3, 'met' => true],
+                ['startDate' => '2026-10-12', 'amount' => 1, 'met' => null],
+            ],
+            $stats['recentPeriods']
+        );
+        self::assertSame(4, $stats['totalLogged']);
+        self::assertSame(1, $daily['2026-10-05']);
+        self::assertSame(0, $daily['2026-10-12']);
+        self::assertSame(1, $daily['2026-10-13']);
+    }
+
     private function stats(Goal $goal): array
     {
         $response = $this->jsonAs($this->user, 'GET', 'api/goal-stats')->assertSuccessful();

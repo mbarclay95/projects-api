@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\GoalType;
 use App\Models\Goals\Goal;
 use App\Models\Goals\GoalDay;
 use Carbon\Carbon;
@@ -40,7 +41,9 @@ class GoalStatsRepository extends DefaultRepository
     {
         $dateTotals = $goal->goalDays
             ->groupBy(fn (GoalDay $day) => $day->date->toDateString())
-            ->map(fn (Collection $days) => (int) $days->sum('amount'));
+            ->map(fn (Collection $days) => $goal->type === GoalType::BOOLEAN
+                ? (int) $days->contains(fn (GoalDay $day) => $day->amount > 0)
+                : (int) $days->sum('amount'));
 
         $currentStart = $this->periodStart($goal, $today);
         $nextStart = $this->nextPeriodStart($goal, $currentStart)->toDateString();

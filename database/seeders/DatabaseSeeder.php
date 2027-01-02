@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
+        $this->call(RolesAndPermissionsSeeder::class);
+
         $user = new User([
             'name' => 'Michael Barclay',
             'username' => 'test',

@@ -39,7 +39,7 @@ class FamilyMembershipTest extends TestCase
         // would fail since `user_groups` has no min_year column.
         $forOffsetCheck = $family->fresh();
         self::assertEquals(0, $forOffsetCheck->min_week_offset);
-        self::assertEquals(Carbon::now()->year, $forOffsetCheck->min_year);
+        self::assertEquals(Carbon::now('America/Los_Angeles')->startOfWeek()->year, $forOffsetCheck->min_year);
 
         // A week in the past keeps this row stable regardless of what day
         // the suite runs.

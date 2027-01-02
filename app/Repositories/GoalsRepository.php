@@ -62,6 +62,10 @@ class GoalsRepository extends DefaultRepository
         $model->length_of_time = $request['lengthOfTime'];
         $model->save();
 
+        $model->load(['goalDays' => function ($query) use ($request) {
+            $query->filter(['weekOffset' => $request['weekOffset']]);
+        }]);
+
         $date = Carbon::now('America/Los_Angeles')->addWeeks($request['weekOffset']);
         $model->getCurrentAmount($date);
 

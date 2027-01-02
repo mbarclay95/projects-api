@@ -59,8 +59,8 @@ class GoalDay extends ApiModel
     public static function sumWeeklyAmount(Carbon $date, int $goalId): int
     {
         return GoalDay::query()
-            ->where('date', '>=', $date->startOfWeek()->toDateString())
-            ->where('date', '<=', $date->endOfWeek()->toDateString())
+            ->where('date', '>=', $date->copy()->startOfWeek()->toDateString())
+            ->where('date', '<=', $date->copy()->endOfWeek()->toDateString())
             ->where('goal_id', '=', $goalId)
             ->sum('amount');
     }
@@ -68,8 +68,8 @@ class GoalDay extends ApiModel
     public static function sumMonthlyAmount(Carbon $date, int $goalId): int
     {
         return GoalDay::query()
-            ->where('date', '>=', $date->startOfMonth()->toDateString())
-            ->where('date', '<=', $date->endOfMonth()->toDateString())
+            ->where('date', '>=', $date->copy()->startOfMonth()->toDateString())
+            ->where('date', '<=', $date->copy()->endOfMonth()->toDateString())
             ->where('goal_id', '=', $goalId)
             ->sum('amount');
     }

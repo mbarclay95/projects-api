@@ -29,6 +29,7 @@ use App\Http\Controllers\Gaming\GamingSessionController;
 use App\Http\Controllers\Gaming\GamingSessionDeviceController;
 use App\Http\Controllers\Goals\GoalController;
 use App\Http\Controllers\Goals\GoalDayController;
+use App\Http\Controllers\Goals\GoalStatsController;
 use App\Http\Controllers\BoardGames\BoardGamePlayController;
 use App\Http\Controllers\Grocery\GroceryCategoryController;
 use App\Http\Controllers\Grocery\GroceryItemController;
@@ -88,6 +89,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::apiResource('goals', GoalController::class)->except('show');
     Route::apiResource('goal-days', GoalDayController::class)->except('index', 'show');
+    Route::apiResource('goal-stats', GoalStatsController::class)->only('index');
 });
 
 // BACKUPS

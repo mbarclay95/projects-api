@@ -12,7 +12,7 @@ class GoalStatsApiModel
 
     protected static array $apiModelAttributes = ['id', 'title', 'unit', 'singular_unit', 'plural_unit',
         'expected_amount', 'equality', 'length_of_time', 'current_streak', 'best_streak', 'periods_met',
-        'periods_counted', 'total_logged', 'recent_periods', 'daily_amounts'];
+        'periods_counted', 'total_logged', 'recent_periods', 'daily_amounts', 'type'];
 
     public static function viewAnyForUserPermission(): string
     {

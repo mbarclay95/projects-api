@@ -56,21 +56,27 @@ class GoalDay extends ApiModel
         return Carbon::createFromFormat('Y-m-d', $value, 'America/Los_Angeles')->startOfDay();
     }
 
-    public static function sumWeeklyAmount(Carbon $date, int $goalId): int
+    public static function sumWeeklyAmount(Carbon $date, int $goalId, bool $countDays = false): int
     {
-        return GoalDay::query()
-            ->where('date', '>=', $date->copy()->startOfWeek()->toDateString())
-            ->where('date', '<=', $date->copy()->endOfWeek()->toDateString())
-            ->where('goal_id', '=', $goalId)
-            ->sum('amount');
+        return self::totalBetween($date->copy()->startOfWeek(), $date->copy()->endOfWeek(), $goalId, $countDays);
     }
 
-    public static function sumMonthlyAmount(Carbon $date, int $goalId): int
+    public static function sumMonthlyAmount(Carbon $date, int $goalId, bool $countDays = false): int
     {
-        return GoalDay::query()
-            ->where('date', '>=', $date->copy()->startOfMonth()->toDateString())
-            ->where('date', '<=', $date->copy()->endOfMonth()->toDateString())
-            ->where('goal_id', '=', $goalId)
-            ->sum('amount');
+        return self::totalBetween($date->copy()->startOfMonth(), $date->copy()->endOfMonth(), $goalId, $countDays);
+    }
+
+    private static function totalBetween(Carbon $start, Carbon $end, int $goalId, bool $countDays): int
+    {
+        $query = GoalDay::query()
+            ->where('date', '>=', $start->toDateString())
+            ->where('date', '<=', $end->toDateString())
+            ->where('goal_id', '=', $goalId);
+
+        if ($countDays) {
+            return $query->where('amount', '>', 0)->distinct()->count('date');
+        }
+
+        return $query->sum('amount');
     }
 }

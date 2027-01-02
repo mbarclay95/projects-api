@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\GoalType;
 use App\Models\Goals\Goal;
 use App\Models\Goals\GoalDay;
 use Carbon\Carbon;
@@ -41,6 +42,7 @@ class GoalsRepository extends DefaultRepository
             'expected_amount' => $request['expectedAmount'],
             'unit' => $request['unit'],
             'length_of_time' => $request['lengthOfTime'],
+            'type' => $request['type'] ?? GoalType::NUMBER,
         ]);
         $goal->user()->associate($user);
         $goal->save();
@@ -60,6 +62,7 @@ class GoalsRepository extends DefaultRepository
         $model->expected_amount = $request['expectedAmount'];
         $model->unit = $request['unit'];
         $model->length_of_time = $request['lengthOfTime'];
+        $model->type = $request['type'] ?? $model->type;
         $model->save();
 
         $model->load(['goalDays' => function ($query) use ($request) {
